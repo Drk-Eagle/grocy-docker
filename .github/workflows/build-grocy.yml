@@ -65,8 +65,24 @@ jobs:
             sleep 2
           done
 
-          test -f "$RUNNER_TEMP/grocy-data/config.php"
-          test -f "$RUNNER_TEMP/grocy-data/grocy.db"
+          echo "=== PERSISTENT DATA DIRECTORY ==="
+          ls -la "$RUNNER_TEMP/grocy-data"
+
+          echo "=== CONFIGURATION CHECK ==="
+          if [ -f "$RUNNER_TEMP/grocy-data/config.php" ]; then
+            echo "config.php exists"
+          else
+            echo "ERROR: config.php missing"
+            exit 1
+          fi
+
+          echo "=== DATABASE CHECK ==="
+          if [ -f "$RUNNER_TEMP/grocy-data/grocy.db" ]; then
+            echo "grocy.db exists"
+          else
+            echo "ERROR: grocy.db missing"
+            exit 1
+          fi
 
           echo "Persistent configuration and database created"
 
