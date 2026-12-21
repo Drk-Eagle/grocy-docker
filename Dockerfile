@@ -33,6 +33,12 @@ RUN curl -fL https://releases.grocy.info/latest \
 RUN useradd -u 99 -g 100 -M -s /usr/sbin/nologin grocy \
     && chown -R grocy:users /var/www/grocy
 
+COPY nginx.conf /etc/nginx/sites-available/default
+COPY supervisord.conf /etc/supervisor/conf.d/grocy.conf
+
+RUN mkdir -p /run/nginx /var/log/supervisor \
+    && chown -R grocy:users /var/www/grocy/data
+
 EXPOSE 80
 
-CMD ["php-fpm"]
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/supervisord.conf"]
