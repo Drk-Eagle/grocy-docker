@@ -37,7 +37,6 @@ RUN set -eux; \
     rm /tmp/grocy.zip
 
 RUN useradd -u 99 -g 100 -M -s /usr/sbin/nologin grocy \
-    && cp /var/www/grocy/config-dist.php /var/www/grocy/data/config.php \
     && chown -R grocy:users /var/www/grocy
 
 COPY nginx.conf /etc/nginx/sites-available/default
@@ -47,6 +46,10 @@ COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-grocy.conf
 RUN mkdir -p /run/nginx /var/log/supervisor \
     && chown -R grocy:users /var/www/grocy/data
 
+COPY docker-entrypoint.sh /usr/local/bin/grocy-entrypoint
+
+RUN chmod +x /usr/local/bin/grocy-entrypoint
+
 EXPOSE 80
 
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/supervisord.conf"]
+ENTRYPOINT ["/usr/local/bin/grocy-entrypoint"]
