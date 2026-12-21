@@ -36,39 +36,65 @@ jobs:
             GROCY_VERSION=${{ inputs.grocy_version }}
           tags: grocy-test:latest
 
-      - name: Start Grocy test container
+      - name: Create persistent test directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/grocy-data"
+          chmod 777 "$RUNNER_TEMP/grocy-data"
+
+      - name: Start first Grocy container
         run: |
           docker run -d \
             --name grocy-test \
             -p 9284:80 \
+            -v "$RUNNER_TEMP/grocy-data:/var/www/grocy/data" \
             grocy-test:latest
 
-      - name: Verify Grocy responds
+      - name: Verify first startup
         run: |
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:9284/ -o /dev/null; then
-              echo "Grocy HTTP test passed"
-              exit 0
+              echo "Grocy first startup successful"
+              break
             fi
+
+            if [ "$i" -eq 30 ]; then
+              docker logs grocy-test
+              exit 1
+            fi
+
             sleep 2
           done
 
-          echo "=== CONTAINER LOGS ==="
-          docker logs grocy-test
+          test -f "$RUNNER_TEMP/grocy-data/config.php"
+          test -f "$RUNNER_TEMP/grocy-data/grocy.db"
 
-          echo "=== GROCY DATA DIRECTORY ==="
-          docker exec grocy-test ls -la /var/www/grocy/data
+          echo "Persistent configuration and database created"
 
-          echo "=== PHP ERROR LOGS ==="
-          docker exec grocy-test sh -c \
-            'find /var/www/grocy/data -maxdepth 2 -type f -name "*.log" -exec tail -n 50 {} \;'
+      - name: Create persistence test marker
+        run: |
+          echo "PERSISTENCE_TEST_OK" > "$RUNNER_TEMP/grocy-data/persistence-test.txt"
 
-          echo "=== PHP CONFIGURATION ==="
-          docker exec grocy-test php -m
+      - name: Replace Grocy container
+        run: |
+          docker rm -f grocy-test
 
-          exit 1
+          docker run -d \
+            --name grocy-test \
+            -p 9284:80 \
+            -v "$RUNNER_TEMP/grocy-data:/var/www/grocy/data" \
+            grocy-test:latest
 
-      - name: Stop test container
+      - name: Verify data survived replacement
+        run: |
+          test -f "$RUNNER_TEMP/grocy-data/config.php"
+          test -f "$RUNNER_TEMP/grocy-data/grocy.db"
+
+          grep -q "PERSISTENCE_TEST_OK" \
+            "$RUNNER_TEMP/grocy-data/persistence-test.txt"
+
+          echo "SUCCESS: Persistent Grocy data survived container replacement"
+
+      - name: Cleanup test container
         if: always()
         run: |
           docker rm -f grocy-test || true
