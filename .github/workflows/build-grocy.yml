@@ -11,10 +11,11 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build:
-    name: Test Grocy Docker Build
+    name: Build and Test Grocy
     runs-on: ubuntu-latest
 
     steps:
@@ -24,12 +25,38 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Grocy image
+      - name: Build Grocy image locally
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
+          load: true
           push: false
           build-args: |
             GROCY_VERSION=${{ inputs.grocy_version }}
-          tags: grocy-test:${{ inputs.grocy_version }}
+          tags: grocy-test:latest
+
+      - name: Start Grocy test container
+        run: |
+          docker run -d \
+            --name grocy-test \
+            -p 9284:80 \
+            grocy-test:latest
+
+      - name: Verify Grocy responds
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:9284/ -o /dev/null; then
+              echo "Grocy HTTP test passed"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs grocy-test
+          exit 1
+
+      - name: Stop test container
+        if: always()
+        run: |
+          docker rm -f grocy-test || true
