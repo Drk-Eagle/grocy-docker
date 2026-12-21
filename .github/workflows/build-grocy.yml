@@ -76,11 +76,22 @@ jobs:
             exit 1
           fi
 
-          echo "=== DATABASE CHECK ==="
-          if [ -f "$RUNNER_TEMP/grocy-data/grocy.db" ]; then
-            echo "grocy.db exists"
-          else
-            echo "ERROR: grocy.db missing"
+          echo "=== WAITING FOR DATABASE INITIALIZATION ==="
+
+          for i in $(seq 1 30); do
+            curl -s http://localhost:9284/ -o /dev/null || true
+
+            if [ -f "$RUNNER_TEMP/grocy-data/grocy.db" ]; then
+              echo "Grocy database initialized"
+              break
+            fi
+
+            sleep 2
+          done
+
+          if [ ! -f "$RUNNER_TEMP/grocy-data/grocy.db" ]; then
+            echo "ERROR: Database initialization failed"
+            docker logs grocy-test
             exit 1
           fi
 
