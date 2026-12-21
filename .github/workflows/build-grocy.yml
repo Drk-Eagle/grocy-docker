@@ -53,7 +53,19 @@ jobs:
             sleep 2
           done
 
+          echo "=== CONTAINER LOGS ==="
           docker logs grocy-test
+
+          echo "=== GROCY DATA DIRECTORY ==="
+          docker exec grocy-test ls -la /var/www/grocy/data
+
+          echo "=== PHP ERROR LOGS ==="
+          docker exec grocy-test sh -c \
+            'find /var/www/grocy/data -maxdepth 2 -type f -name "*.log" -exec tail -n 50 {} \;'
+
+          echo "=== PHP CONFIGURATION ==="
+          docker exec grocy-test php -m
+
           exit 1
 
       - name: Stop test container
