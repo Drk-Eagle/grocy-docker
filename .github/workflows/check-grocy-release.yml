@@ -1,0 +1,58 @@
+name: Check for New Grocy Release
+
+on:
+  schedule:
+    - cron: "17 8 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  check:
+    name: Check Latest Grocy Version
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      build_needed: ${{ steps.release.outputs.build_needed }}
+
+    steps:
+      - name: Check official Grocy release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          VERSION=$(curl -fsSL https://releases.grocy.info/latest \
+            -o /tmp/grocy-latest.zip \
+            && unzip -p /tmp/grocy-latest.zip version.json \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["Version"])')
+
+          echo "Latest Grocy version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          PACKAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          if docker manifest inspect "$PACKAGE:$VERSION" >/dev/null 2>&1; then
+            echo "Version $VERSION already published."
+            echo "build_needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New version $VERSION detected."
+            echo "build_needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build New Grocy Release
+    needs: check
+    if: needs.check.outputs.build_needed == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-grocy.yml
+    with:
+      grocy_version: ${{ needs.check.outputs.version }}
+    secrets: inherit
