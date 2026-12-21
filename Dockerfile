@@ -25,10 +25,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /var/www/grocy
 
-RUN curl -fL https://releases.grocy.info/latest \
-      -o /tmp/grocy.zip \
-    && unzip -q /tmp/grocy.zip -d /var/www/grocy \
-    && rm /tmp/grocy.zip
+RUN set -eux; \
+    curl -fL --retry 3 \
+      https://releases.grocy.info/latest \
+      -o /tmp/grocy.zip; \
+    ACTUAL_VERSION="$(unzip -p /tmp/grocy.zip version.json | php -r 'echo json_decode(stream_get_contents(STDIN), true)["Version"] ?? "";')"; \
+    echo "Requested Grocy version: ${GROCY_VERSION}"; \
+    echo "Downloaded Grocy version: ${ACTUAL_VERSION}"; \
+    test "${ACTUAL_VERSION}" = "${GROCY_VERSION}"; \
+    unzip -q /tmp/grocy.zip -d /var/www/grocy; \
+    rm /tmp/grocy.zip
 
 RUN useradd -u 99 -g 100 -M -s /usr/sbin/nologin grocy \
     && chown -R grocy:users /var/www/grocy
