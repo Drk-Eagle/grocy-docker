@@ -125,3 +125,22 @@ jobs:
         if: always()
         run: |
           docker rm -f grocy-test || true
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Grocy Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          build-args: |
+            GROCY_VERSION=${{ inputs.grocy_version }}
+          tags: |
+            ghcr.io/drk-eagle/grocy-docker:latest
+            ghcr.io/drk-eagle/grocy-docker:${{ inputs.grocy_version }}
