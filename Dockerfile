@@ -35,6 +35,7 @@ RUN useradd -u 99 -g 100 -M -s /usr/sbin/nologin grocy \
 
 COPY nginx.conf /etc/nginx/sites-available/default
 COPY supervisord.conf /etc/supervisor/conf.d/grocy.conf
+COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-grocy.conf
 
 RUN mkdir -p /run/nginx /var/log/supervisor \
     && chown -R grocy:users /var/www/grocy/data
