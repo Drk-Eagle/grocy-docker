@@ -37,6 +37,7 @@ RUN set -eux; \
     rm /tmp/grocy.zip
 
 RUN useradd -u 99 -g 100 -M -s /usr/sbin/nologin grocy \
+    && cp /var/www/grocy/config-dist.php /var/www/grocy/data/config.php \
     && chown -R grocy:users /var/www/grocy
 
 COPY nginx.conf /etc/nginx/sites-available/default
